@@ -1022,3 +1022,33 @@ J: Hanya 1 dari 4 kali (36 dari 145 trace); sisanya ia menulis ulang. Karena itu
 J: Saya menimbangnya. Ada celah nyata: "genre apa yang rating rata-ratanya paling tinggi?" dijawab Drama, padahal yang benar War, karena `rank_movies` hanya menghitung satu kelompok per panggilan dan agent membandingkan 2 dari 21 genre saja. Text-to-SQL bisa menjawabnya dengan satu query, tapi perlu pagar pengaman (koneksi read-only, hanya `SELECT`, batas baris dan waktu) dan uji ulang tiga putaran. Totalnya 2–3 jam, tiga hari sebelum deadline. Jadi saya memilih mencatatnya sebagai keterbatasan, bukan menambah risiko regresi.
 
 > 🎬 **Untuk video:** "Sistem ini punya 3 agent: supervisor yang mengatur, dan 2 sub-agent yang mengerjakan. rag_agent mencari di Qdrant, data_agent membaca data terstruktur. Saya uji dengan 17 pertanyaan yang sama seperti agent tunggal: semuanya lolos, dengan biaya ±10% lebih mahal."
+
+## 16. `server.py`: Rakfilm sebagai REST API untuk Cloud Run (K82)
+
+### Tugasnya
+Membuka agent yang sama dengan app Streamlit lewat HTTP, supaya bisa dipakai aplikasi lain (web, mobile, bot) dan dijalankan di Docker / Google Cloud Run. Tidak ada logika agent baru: `server.py` hanya "pintu" lain ke `app/agent.py`.
+
+### Alurnya (sama dengan `streamlit_app.py`)
+1. `start_run`: pesan terakhir harus dari user (422 kalau bukan) → cek kuota `quota.blocked` (429 kalau habis) → catat `quota.record`.
+2. `stream_agent(messages, session_id, run)`: supervisor memilih sub-agent, jawaban mengalir potong demi potong, `run` terisi pesan baru + `trace_id`.
+3. `result`: `get_client().flush()` mengirim trace ke Langfuse sekarang juga, `trim_offer` memotong tawaran penutup, `summarize` mengambil rute dan tool call.
+
+### Baris penting
+- `def chat(...)`, bukan `async def`: `stream_agent` bersifat sinkron (menunggu OpenRouter), jadi FastAPI menjalankannya di thread terpisah dan server tetap bisa melayani permintaan lain.
+- `/chat/stream` mengirim **Server-Sent Events**: `event: token` berkali-kali, lalu satu `event: done` berisi jawaban bersih. Kuota dicek **sebelum** stream dimulai, karena setelah stream jalan kode status 200 sudah terkirim dan tidak bisa diganti 429.
+- `lifespan`: CSV film dan orang dimuat saat server start (pertanyaan pertama tidak menunggu), `shutdown()` Langfuse saat berhenti.
+- `check_api_key`: hanya aktif kalau env `API_KEY` diisi; `secrets.compare_digest` membandingkan tanpa membocorkan panjang kecocokan lewat waktu.
+
+### Pertanyaan yang mungkin ditanyakan
+
+**T: Kenapa server tidak menyimpan riwayat chat?**
+J: Supaya server *stateless*: Cloud Run bisa mematikan atau mengganti instance kapan saja tanpa kehilangan percakapan. Klien mengirim seluruh riwayat setiap kali, persis seperti `st.session_state.chat` dikirim ke agent di Streamlit (K07).
+
+**T: Kenapa `flush()` dipanggil di setiap jawaban?**
+J: SDK Langfuse mengirim trace di latar belakang. Di Cloud Run, CPU diperlambat begitu respons selesai, jadi kiriman latar bisa tertahan atau hilang. `flush()` sebelum respons ditutup memastikan trace sampai, dengan biaya beberapa ratus milidetik.
+
+**T: Kenapa `--max-instances 1`?**
+J: Penghitung kuota (K68) hidup di memori proses. Dengan dua instance, batas 150 pertanyaan per jam menjadi 300. Untuk demo, satu instance dengan banyak permintaan bersamaan sudah cukup.
+
+**T: Kenapa ada `requirements-server.txt` terpisah?**
+J: Server tidak memakai Streamlit dan Pillow. Tanpa keduanya image lebih kecil dan build lebih cepat. Versi paket lain sama persis dengan `requirements.txt`, jadi perilaku agent tidak berubah.

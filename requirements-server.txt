@@ -1,0 +1,12 @@
+# Dependensi server.py (FastAPI) untuk Docker / Cloud Run (K82).
+# Versi disamakan dengan requirements.txt; streamlit dan pillow tidak ikut karena hanya dipakai UI Streamlit.
+langchain==1.4.7
+langchain-openai==1.7.2
+langchain-qdrant==1.1.0
+langgraph-supervisor==0.0.31
+langfuse==5.0.4
+pandas==3.1.0
+python-dotenv==1.2.4
+httpx==0.28.1
+fastapi==0.163.1
+uvicorn==0.54.0

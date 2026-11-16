@@ -1,0 +1,8 @@
+# Whitelist: hanya file yang dipakai Dockerfile yang dikirim ke build. .env tidak pernah ikut.
+*
+!app/
+!data/
+!server.py
+!requirements-server.txt
+**/__pycache__
+**/*.pyc
