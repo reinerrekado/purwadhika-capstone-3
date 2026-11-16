@@ -1,8 +1,9 @@
 # Rakfilm API (server.py) untuk Google Cloud Run (K82).
-# Build lokal: docker build --platform linux/amd64 -t rakfilm-api .
-# Jalankan:    docker run --rm -p 8080:8080 --env-file .env rakfilm-api
-# Deploy GCP:  lihat docs/deploy-gcp.md (Cloud Build membangun image ini tanpa Docker di laptop)
+# Build:  bash scripts/deploy_gcp.sh build   (= docker build --platform linux/amd64 -t rakfilm-api:local .)
+# Jalan:  bash scripts/deploy_gcp.sh run     (= docker run --rm -p 8080:8080 --env-file .env rakfilm-api:local)
+# Deploy: bash scripts/deploy_gcp.sh push && bash scripts/deploy_gcp.sh deploy   (lihat docs/deploy-gcp.md)
 
+# Sistem operasi + Python dikunci: Debian slim, Python 3.12 (sama dengan .venv di Mac)
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -13,19 +14,22 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /srv
 
-# Dependensi dulu: lapisan ini di-cache selama requirements-server.txt tidak berubah
-COPY requirements-server.txt .
-RUN pip install -r requirements-server.txt
+# Dependency dikunci: 75 paket (termasuk turunan) dengan versi pasti, sama dengan .venv yang teruji.
+# Lapisan ini di-cache selama file kunci tidak berubah, jadi build ulang setelah ubah kode hanya beberapa detik.
+COPY requirements-server.lock .
+RUN pip install -r requirements-server.lock
 
-# Hanya yang dibutuhkan server. Rahasia (.env) TIDAK pernah masuk image: diisi lewat env var / Secret Manager.
+# Hanya yang dibutuhkan server. Rahasia (.env) TIDAK pernah masuk image: diisi lewat --env-file / Secret Manager.
 COPY app/ app/
 COPY data/ data/
 COPY server.py .
 
+# Jangan jalan sebagai root
 RUN useradd --create-home --uid 10001 rakfilm
 USER rakfilm
 
 EXPOSE 8080
 
 # Cloud Run mengisi $PORT. Satu worker: penghitung kuota (app/quota.py) hidup di memori proses.
-CMD exec uvicorn server:app --host 0.0.0.0 --port "$PORT" --workers 1 --timeout-graceful-shutdown 8
+# Bentuk JSON + "sh -c" supaya $PORT terbaca; "exec" membuat uvicorn menerima SIGTERM langsung dari Cloud Run.
+CMD ["sh", "-c", "exec uvicorn server:app --host 0.0.0.0 --port \"$PORT\" --workers 1 --timeout-graceful-shutdown 8"]

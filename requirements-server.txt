@@ -1,5 +1,5 @@
-# Dependensi server.py (FastAPI) untuk Docker / Cloud Run (K82).
-# Versi disamakan dengan requirements.txt; streamlit dan pillow tidak ikut karena hanya dipakai UI Streamlit.
+# Dependency LANGSUNG server.py (FastAPI). Sumber untuk requirements-server.lock, yang dipakai Dockerfile (K82).
+# Ubah file ini, lalu jalankan `bash scripts/deploy_gcp.sh lock`. streamlit dan pillow tidak ikut (hanya untuk UI).
 langchain==1.4.7
 langchain-openai==1.7.2
 langchain-qdrant==1.1.0

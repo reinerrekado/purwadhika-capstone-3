@@ -1052,3 +1052,13 @@ J: Penghitung kuota (K68) hidup di memori proses. Dengan dua instance, batas 150
 
 **T: Kenapa ada `requirements-server.txt` terpisah?**
 J: Server tidak memakai Streamlit dan Pillow. Tanpa keduanya image lebih kecil dan build lebih cepat. Versi paket lain sama persis dengan `requirements.txt`, jadi perilaku agent tidak berubah.
+
+**T: Kenapa harus Docker, bukan langsung `pip install` di server?**
+J: Supaya lingkungan yang diuji sama persis dengan yang berjalan. `Dockerfile` mengunci sistem operasi (Debian slim), Python 3.12, dan 75 paket dari `requirements-server.lock`. Image dibangun dan diuji di Mac (`deploy_gcp.sh build`, `run`, `test`), lalu image yang **sama** di-push dan dijalankan Cloud Run. Tidak ada lagi "di laptop jalan, di server error".
+
+**T: Apa bedanya `requirements-server.txt` dan `requirements-server.lock`?**
+J: `.txt` berisi 10 paket yang dipakai langsung oleh kode; inilah yang diubah manusia. `.lock` berisi seluruh 75 paket, termasuk turunannya, dengan versi pasti, dan dibuat oleh mesin (`deploy_gcp.sh lock`). Tanpa `.lock`, build bulan depan bisa mengambil versi turunan yang lebih baru. Saat dicek, 12 paket sudah melenceng, misalnya `langchain-core` 1.7.6 → 1.8.1. File kunci dibuat dengan batasan versi dari `.venv` yang sudah lolos eval 17/17.
+
+**T: Kenapa build memakai `--platform linux/amd64`?**
+J: Mac ini memakai chip Apple (ARM), sedangkan Cloud Run memakai Linux x86. Image ARM akan gagal start di Cloud Run (`exec format error`). Rosetta di Docker Desktop membuat build x86 di Mac tetap cepat.
+

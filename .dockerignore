@@ -3,6 +3,6 @@
 !app/
 !data/
 !server.py
-!requirements-server.txt
+!requirements-server.lock
 **/__pycache__
 **/*.pyc

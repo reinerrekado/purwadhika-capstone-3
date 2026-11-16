@@ -172,7 +172,9 @@
 - [x] `Dockerfile` (python:3.12-slim, non-root, `$PORT`), `requirements-server.txt` (tanpa streamlit/pillow), `.dockerignore` (whitelist), `.gcloudignore` (16 Nov)
 - [x] Uji lokal dengan uvicorn: health, validasi 422, `/chat`, `/chat/stream` dengan riwayat, proteksi key 401; dependensi ter-resolve untuk Linux x86_64 (16 Nov)
 - [x] Panduan `docs/deploy-gcp.md`: gcloud tanpa Homebrew, Secret Manager dari `.env`, perintah deploy Cloud Run, uji, cara pakai API (16 Nov)
-- [ ] Reiner: pasang gcloud, buat project GCP dengan billing, jalankan bagian 2–5 `docs/deploy-gcp.md`
+- [x] Arahan tutor: deploy wajib pakai Docker (masalah dependency). `requirements-server.lock` 75 paket = `.venv` teruji (sebelumnya 12 paket turunan bisa melenceng); `Dockerfile` memakai file kunci; `scripts/deploy_gcp.sh` (build/run/test di Mac, setup/secrets/push/deploy ke GCP); panduan ditulis ulang dengan jalur Docker sebagai utama; diuji di venv bersih + `deploy_gcp.sh test` (16 Nov sore, K82)
+- [x] Docker di Mac: Colima + Docker CLI dipasang Claude atas izin Reiner (Docker Desktop butuh password admin); `build` (2:54, amd64, 128 MB, tanpa `.env`), `run`, `test`, stream, dan `docker stop` lolos (16 Nov malam, K82)
+- [ ] Reiner: pasang gcloud, buat project GCP dengan billing, lalu `setup`, `secrets`, `push`, `deploy` (`docs/deploy-gcp.md` bagian 3–5)
 - [ ] Setelah deploy pertama: catat Service URL dan waktu cold start di sini
 
 ## Menunggu keputusan atau tindakan Reiner (dicatat 25 Okt)
